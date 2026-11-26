@@ -22,8 +22,42 @@ function closeModal(id){$(id).classList.remove('open');$(id).setAttribute('aria-
 function clipMin(){return Number(clipPrices[Number($('clipSeconds').value)]||10)}
 function updateClipAmount(){if($('clipUrl').value.trim()){const min=clipMin();$('amount').value=Math.max(Number($('amount').value)||10,min);document.querySelectorAll('.preset').forEach(x=>x.classList.remove('active'))}}
 function initClipPrices(prices){if(!prices)return;for(const sec of [5,10,15,30])clipPrices[sec]=Number(prices[sec]||clipPrices[sec]);const select=$('clipSeconds');select.innerHTML=[5,10,15,30].map(s=>`<option value="${s}">${s} วินาที · ฿${money(clipPrices[s])}</option>`).join('')}
-async function loadRemoteCreator(){const payload=await api(`api/creator/${encodeURIComponent(creatorSlug)}`);settings={...settings,...payload.creator};remoteStats={count:Number(payload.stats?.count||0),total:Number(payload.stats?.total||0)};remoteRecent=payload.recent||[];remoteLeaderboard=payload.leaderboard||[];initClipPrices(payload.creator.clipPrices);backendReady=true;applySettings();$('systemNote').textContent=`หน้าโดเนทของ ${settings.name} · ระบบออนไลน์และตรวจรายการโดยครีเอเตอร์`;$('systemNote').classList.add('online');$('donateSubmit').disabled=false;$('donateSubmit').innerHTML='ส่งกำลังใจ <span>→</span>';const target=Number(settings.goal_target||0);$('publicGoal').hidden=!target;if(target){$('publicGoalTitle').textContent=settings.goal_title||'เป้าหมายของเรา';$('publicGoalCurrent').textContent='฿'+money(remoteStats.total);$('publicGoalTarget').textContent='เป้าหมาย ฿'+money(target);const percent=Math.min(100,Math.round(remoteStats.total*100/target));$('publicGoalPercent').textContent=percent+'%';$('publicGoalFill').style.width=percent+'%'}}
-async function start(){creatorSlug=new URLSearchParams(location.search).get('creator')||'';try{await api('api/health');if(!creatorSlug){$('systemNote').textContent='สร้างบัญชีครีเอเตอร์ใน Creator Studio แล้วใช้ลิงก์หน้าโดเนทส่วนตัว';$('donateSubmit').textContent='เลือกหน้าครีเอเตอร์ก่อน';applySettings();return}await loadRemoteCreator();setInterval(()=>loadRemoteCreator().catch(()=>{}),15000)}catch{$('systemNote').textContent='หน้านี้เป็นตัวอย่าง ส่วนรับโดเนทออนไลน์จะเปิดเมื่อระบบ backend พร้อม';applySettings();$('donateSubmit').disabled=true;$('donateSubmit').innerHTML='ระบบโดเนทยังไม่พร้อม <span>↗</span>'}}
+async function loadRemoteCreator(){const payload=await api(`api/creator/${encodeURIComponent(creatorSlug)}`);settings={...settings,...payload.creator};remoteStats={count:Number(payload.stats?.count||0),total:Number(payload.stats?.total||0)};remoteRecent=payload.recent||[];remoteLeaderboard=payload.leaderboard||[];initClipPrices(payload.creator.clipPrices);backendReady=true;applySettings();const canDonate=Boolean(settings.promptpay);$('systemNote').textContent=canDonate?`หน้าโดเนทของ ${settings.name} · ระบบออนไลน์และตรวจรายการโดยครีเอเตอร์`:'ครีเอเตอร์กำลังตั้งค่าพร้อมเพย์ หน้านี้ยังไม่เปิดรับโดเนท';$('systemNote').classList.toggle('online',canDonate);$('donateSubmit').disabled=!canDonate;$('donateSubmit').innerHTML=canDonate?'ส่งกำลังใจ <span>→</span>':'กำลังตั้งค่าหน้ารับโดเนท';const target=Number(settings.goal_target||0);$('publicGoal').hidden=!target;if(target){$('publicGoalTitle').textContent=settings.goal_title||'เป้าหมายของเรา';$('publicGoalCurrent').textContent='฿'+money(remoteStats.total);$('publicGoalTarget').textContent='เป้าหมาย ฿'+money(target);const percent=Math.min(100,Math.round(remoteStats.total*100/target));$('publicGoalPercent').textContent=percent+'%';$('publicGoalFill').style.width=percent+'%'}}
+function showSetupState(message,title,description,cta){
+  $('systemNote').textContent=message;
+  $('heroTitle').innerHTML=title;
+  $('heroDescription').textContent=description;
+  $('donateLink').hidden=true;
+  $('setupLink').hidden=false;
+  $('setupLink').textContent=cta;
+  $('creatorProfile').hidden=true;
+  $('publicGoal').hidden=true;
+  $('donate').hidden=true;
+  $('navDonateLink').hidden=true;
+  $('navRecentLink').hidden=true;
+}
+async function start(){
+  creatorSlug=new URLSearchParams(location.search).get('creator')||'';
+  try{
+    await api('api/health');
+    if(!creatorSlug){
+      showSetupState('ระบบพร้อมใช้งาน · สร้างบัญชีครีเอเตอร์เพื่อเปิดหน้ารับโดเนท','สร้างหน้ารับโดเนท<br>ของคุณ <span>♡</span>','ตั้งค่าพร้อมเพย์ เป้าหมาย และ Overlay สำหรับสตรีมได้จาก Creator Studio','สร้างหน้ารับโดเนทของฉัน →');
+      return;
+    }
+    try{await loadRemoteCreator()}
+    catch(error){
+      if(error.message.includes('ไม่พบหน้าครีเอเตอร์')){
+        showSetupState('ไม่พบหน้าครีเอเตอร์ที่ลิงก์นี้','ไม่พบหน้าครีเอเตอร์<br>นี้ <span>♡</span>','ตรวจสอบลิงก์หน้าโดเนทอีกครั้ง หรือเข้า Creator Studio เพื่อจัดการบัญชีของคุณ','เปิด Creator Studio →');
+        return;
+      }
+      throw error;
+    }
+    setInterval(()=>loadRemoteCreator().catch(()=>{}),15000);
+  }catch{
+    $('systemNote').textContent='ระบบหลังบ้านยังไม่พร้อมใช้งาน กรุณาลองใหม่ภายหลัง';
+    applySettings();$('donateSubmit').disabled=true;$('donateSubmit').innerHTML='ระบบโดเนทยังไม่พร้อม <span>↗</span>';
+  }
+}
 
 document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.preset').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('amount').value=b.dataset.amount;updateClipAmount()}));
 $('clipUrl').addEventListener('input',updateClipAmount);$('clipSeconds').addEventListener('change',updateClipAmount);$('message').addEventListener('input',()=> $('charCount').textContent=$('message').value.length);
