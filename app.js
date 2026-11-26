@@ -29,6 +29,7 @@ function showSetupState(message,title,description,cta){
   $('heroDescription').textContent=description;
   $('donateLink').hidden=true;
   $('setupLink').hidden=false;
+  $('setupLink').href='dashboard.html?register=1';
   $('setupLink').textContent=cta;
   $('creatorProfile').hidden=true;
   $('publicGoal').hidden=true;

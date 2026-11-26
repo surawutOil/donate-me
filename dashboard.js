@@ -20,13 +20,24 @@ document.querySelectorAll('.auth-tab').forEach(tab=>tab.addEventListener('click'
   $('loginPanel').classList.toggle('hidden',tab.dataset.auth!=='loginPanel');
   $('registerPanel').classList.toggle('hidden',tab.dataset.auth!=='registerPanel');showAuthError('');
 }));
-$('regHandle').addEventListener('input',()=>{if(!$('regSlug').dataset.edited)$('regSlug').value=$('regHandle').value.replace(/^@/,'').toLowerCase().replace(/[^a-z0-9-]/g,'-')});
-$('regSlug').addEventListener('input',()=>{$('regSlug').dataset.edited='1'});
+if(new URLSearchParams(location.search).get('register')==='1')document.querySelector('.auth-tab[data-auth="registerPanel"]')?.click();
+$('regHandle').addEventListener('input',()=>{
+  if($('regSlug').dataset.edited)return;
+  const raw=$('regHandle').value.replace(/^@/,'').toLowerCase();
+  const slug=raw.replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32).replace(/-+$/g,'');
+  $('regSlug').value=slug;
+  showAuthError(raw&&!slug?'ชื่อผู้ใช้ใช้ภาษาไทยได้ แต่ลิงก์ต้องพิมพ์เป็นอังกฤษ a-z ตัวเลข หรือขีดกลาง':'');
+});
+$('regSlug').addEventListener('input',()=>{
+  $('regSlug').dataset.edited='1';
+  const slug=$('regSlug').value;
+  showAuthError(slug&&!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)?'ลิงก์ใช้ได้เฉพาะ a-z ตัวเลข และขีดกลางคั่นคำ เช่น your-name':'');
+});
 
 async function afterAuth(){
   const result=await api('/api/auth/me');creator=result.creator;
   $('authCard').classList.add('hidden');$('studio').classList.remove('hidden');$('logoutBtn').hidden=false;
-  await loadStudio();
+  try{await loadStudio()}catch(error){$('authCard').classList.remove('hidden');$('studio').classList.add('hidden');$('logoutBtn').hidden=true;throw new Error('เข้าสู่ระบบแล้ว แต่โหลด Creator Studio ไม่สำเร็จ กรุณารีเฟรชหน้า')}
 }
 $('loginPanel').addEventListener('submit',async e=>{
   e.preventDefault();showAuthError('');
@@ -35,8 +46,13 @@ $('loginPanel').addEventListener('submit',async e=>{
 });
 $('registerPanel').addEventListener('submit',async e=>{
   e.preventDefault();showAuthError('');
-  try{await api('/api/auth/register',{method:'POST',body:JSON.stringify({name:$('regName').value,handle:$('regHandle').value,slug:$('regSlug').value,password:$('regPassword').value})});await afterAuth()}
-  catch(err){showAuthError(err.message)}
+  const button=$('registerPanel').querySelector('button[type="submit"],button:not([type])');
+  const original=button.innerHTML;button.disabled=true;button.textContent='กำลังสร้างบัญชี…';
+  try{
+    await api('/api/auth/register',{method:'POST',body:JSON.stringify({name:$('regName').value,handle:$('regHandle').value,slug:$('regSlug').value,password:$('regPassword').value})});
+    try{await afterAuth()}catch{showAuthError('สร้างบัญชีแล้ว แต่เปิด Creator Studio ไม่สำเร็จ กรุณารีเฟรชหน้าแล้วเข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่านที่ตั้งไว้')}
+  }catch(err){showAuthError(err.message||'สร้างบัญชีไม่สำเร็จ กรุณาตรวจข้อมูลแล้วลองใหม่')}
+  finally{button.disabled=false;button.innerHTML=original}
 });
 
 async function loadStudio(){
@@ -92,4 +108,4 @@ $('clipPricesForm').addEventListener('submit',e=>{e.preventDefault();$('settings
 $('copyOverlay').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('overlayUrl').value);toast('คัดลอก Overlay URL แล้ว')}catch{toast('คัดลอกไม่สำเร็จ')}});
 $('logoutBtn').addEventListener('click',async()=>{await api('/api/auth/logout',{method:'POST',body:'{}'}).catch(()=>{});location.reload()});
 document.querySelectorAll('.dash-navitem').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.page==='history')api('/api/donations?limit=100').then(d=>renderTable($('historyTable'),d.donations)).catch(e=>toast(e.message))}));
-afterAuth().catch(async()=>{try{const h=await api('/api/health');if(!h.ready)showAuthError('ระบบหลังบ้านยังเตรียมไม่เสร็จ')}catch{showAuthError('ระบบหลังบ้านยังไม่ได้เชื่อมต่อ หากต้องการใช้บัญชีและข้อมูลข้ามอุปกรณ์ ต้อง deploy บน Cloudflare Pages ก่อน')}});
+afterAuth().catch(async error=>{if(error.message&&error.message!=='กรุณาเข้าสู่ระบบ')showAuthError(error.message);try{const h=await api('/api/health');if(!h.ready)showAuthError('ระบบหลังบ้านหรือฐานข้อมูลยังตั้งค่าไม่ครบ กรุณาลองใหม่ภายหลัง')}catch{showAuthError('ระบบหลังบ้านยังไม่ได้เชื่อมต่อ หากต้องการใช้บัญชีและข้อมูลข้ามอุปกรณ์ ต้อง deploy บน Cloudflare Pages ก่อน')}});
