@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#101114" />
+  <meta name="description" content="สนับสนุนครีเอเตอร์ที่คุณชื่นชอบผ่านพร้อมเพย์" />
+  <title>โดเนทให้ครีเอเตอร์ | GoodVibes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">G</span> goodvibes<span class="brand-dot">.</span></a><nav><a href="#donate">สนับสนุน</a><a href="#recent">โดเนทล่าสุด</a></nav><button class="settings-trigger" id="settingsOpen" aria-label="ตั้งค่าครีเอเตอร์">⚙ <span>ตั้งค่าครีเอเตอร์</span></button></header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> CREATOR SUPPORT</div><h1>ทุกกำลังใจ<br>มีความหมาย <span>♡</span></h1><p>ชอบผลงานของเราใช่ไหม? ส่งกำลังใจเล็ก ๆ ให้เราสร้างผลงานดี ๆ ต่อไปได้เลย</p><a class="scroll-link" href="#donate">ส่งกำลังใจ <span>↓</span></a></div>
+      <div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="sun"></div><div class="art-note note-a">ขอบคุณนะ ✦</div><div class="art-note note-b">YOU MAKE MY DAY</div><div class="heart">♥</div><div class="spark s1">✳</div><div class="spark s2">✦</div><div class="spark s3">✴</div><div class="art-caption">A LITTLE LOVE<br>GOES A LONG WAY.</div></div>
+    </section>
+    <section class="profile"><div class="avatar" id="avatar">M</div><div><div class="creator-name" id="creatorName">MINTY</div><div class="creator-handle" id="creatorHandle">@minty.creator · ครีเอเตอร์</div></div><span class="verified">✓</span><div class="profile-spacer"></div><div class="support-stat"><b id="supportCount">128</b><span>ผู้สนับสนุน</span></div><div class="profile-divider"></div><div class="support-stat"><b id="raisedTotal">฿8,450</b><span>ยอดสนับสนุน</span></div></section>
+    <section class="content-grid" id="donate">
+      <div class="form-card"><div class="section-title"><span class="step">01</span><div><h2>ส่งกำลังใจให้เรา</h2><p>เลือกจำนวนที่อยากสนับสนุน แล้วฝากข้อความถึงเราได้เลย</p></div></div>
+        <form id="donateForm">
+          <label class="field-label">จำนวนเงิน <small>ขั้นต่ำ ฿10</small></label>
+          <div class="presets"><button type="button" class="preset" data-amount="20">฿20 <span>☕</span></button><button type="button" class="preset active" data-amount="50">฿50 <span>🍰</span></button><button type="button" class="preset" data-amount="100">฿100 <span>💖</span></button><button type="button" class="preset" data-amount="300">฿300 <span>✨</span></button></div>
+          <div class="amount-wrap"><span>฿</span><input id="amount" type="number" min="10" max="50000" step="1" value="50" required aria-label="จำนวนเงิน" /><span class="baht-label">บาท</span></div>
+          <div class="form-row"><label class="field-label" for="donorName">ชื่อที่แสดง</label><input class="text-input" id="donorName" maxlength="30" placeholder="ใส่ชื่อเล่นของคุณ" required /></div>
+          <div class="form-row"><label class="field-label" for="message">ข้อความถึงครีเอเตอร์ <span class="optional">ไม่บังคับ</span></label><textarea class="text-input" id="message" maxlength="150" rows="3" placeholder="พิมพ์ข้อความให้กำลังใจ..." ></textarea><div class="counter"><span id="charCount">0</span>/150</div></div>
+          <button class="submit-button" type="submit">ส่งกำลังใจ <span>→</span></button><div class="secure-note">🔒 ข้อมูลของคุณจะถูกใช้เพื่อแสดงข้อความโดเนทเท่านั้น</div>
+        </form>
+      </div>
+      <aside class="side-column"><div class="quote-card"><div class="quote-icon">“</div><p>ทุกการสนับสนุน<br>ทำให้เรามีกำลังใจ<br>สร้างผลงานต่อไป</p><div class="quote-sign">— MINTY <span>♡</span></div><div class="quote-decoration">✳</div></div><div class="recent-card" id="recent"><div class="recent-heading"><h3>💌 โดเนทล่าสุด</h3><span class="live-label"><i></i> LIVE</span></div><div id="recentList" class="recent-list"></div><button type="button" class="all-donations" id="allDonations">ดูรายการทั้งหมด <span>→</span></button></div></aside>
+    </section>
+    <footer><span>Made with <b>♥</b> for creators</span><span>การสนับสนุนเป็นไปตามความสมัครใจ</span></footer>
+  </main>
+  <div class="modal-backdrop" id="paymentModal" aria-hidden="true"><section class="modal payment-modal" role="dialog" aria-modal="true" aria-labelledby="paymentTitle"><button class="modal-close" data-close="paymentModal" aria-label="ปิด">×</button><div class="modal-step">ขั้นตอนที่ 02</div><h2 id="paymentTitle">สแกนเพื่อสนับสนุน</h2><p class="modal-subtitle">เปิดแอปธนาคารแล้วสแกน QR พร้อมเพย์</p><div class="pay-total" id="payTotal">฿50.00</div><div id="qrBox" class="qr-box"><div class="qr-loading">กำลังสร้าง QR…</div></div><div class="payee-line"><span>พร้อมเพย์ของ</span><b id="payeeDisplay">ตั้งค่าบัญชีใน ⚙ ก่อนรับเงินจริง</b></div><div class="payment-warning" id="paymentWarning">QR นี้เป็นคำขอชำระเงินตัวอย่าง จนกว่าจะตั้งค่าพร้อมเพย์ของคุณ</div><label class="upload-label" for="slipFile">แนบสลิปการโอน <span>เลือกไฟล์ภาพ</span></label><input id="slipFile" type="file" accept="image/png,image/jpeg,image/webp" /><div id="slipPreview" class="slip-preview"></div><button id="confirmDonation" class="submit-button" type="button" disabled>ส่งรายการให้ครีเอเตอร์ <span>→</span></button><p class="review-note">รายการจะขึ้นสถานะ “รอตรวจสอบ” จนกว่าครีเอเตอร์จะยืนยันการรับเงิน</p></section></div>
+  <div class="modal-backdrop" id="settingsModal" aria-hidden="true"><section class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><button class="modal-close" data-close="settingsModal" aria-label="ปิด">×</button><div class="modal-step">CREATOR DASHBOARD</div><h2 id="settingsTitle">ตั้งค่าครีเอเตอร์</h2><p class="modal-subtitle">ข้อมูลนี้บันทึกไว้ในเบราว์เซอร์เครื่องนี้</p><div class="admin-tabs"><button class="tab active" data-tab="profilePanel">โปรไฟล์ & พร้อมเพย์</button><button class="tab" data-tab="queuePanel">รายการโดเนท <span id="pendingBadge">0</span></button></div><div id="profilePanel" class="tab-panel"><label class="field-label" for="settingName">ชื่อครีเอเตอร์</label><input class="text-input" id="settingName" maxlength="30" /><label class="field-label" for="settingHandle">ชื่อผู้ใช้</label><input class="text-input" id="settingHandle" maxlength="30" /><label class="field-label" for="settingPromptpay">เบอร์โทรหรือเลขบัตรพร้อมเพย์</label><input class="text-input" id="settingPromptpay" inputmode="numeric" placeholder="เช่น 0812345678" /><p class="settings-hint">QR ที่สร้างจะใส่ยอดเงินตามที่ผู้สนับสนุนเลือก กรุณาตรวจสอบบัญชีหลังได้รับเงินก่อนกดยืนยันรายการ</p><button class="submit-button" id="saveSettings">บันทึกการตั้งค่า <span>✓</span></button></div><div id="queuePanel" class="tab-panel hidden"><div id="queueList" class="queue-list"></div></div></section></div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="app.js"></script>
+</body>
+</html>
