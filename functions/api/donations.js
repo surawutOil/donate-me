@@ -1,6 +1,7 @@
 import { currentCreator, digest, fail, json, randomId, rateLimit, safeText, sameOrigin, slugify } from '../_lib.js';
 
-const MAX_SLIP_BYTES = 3 * 1024 * 1024;
+// D1 limits individual BLOB/string values to 2 MB. Keep enough room for row metadata.
+const MAX_SLIP_BYTES = 1_300_000;
 const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export async function onRequestPost({ request, env }) {
@@ -34,7 +35,7 @@ export async function onRequestPost({ request, env }) {
     try { prices = { ...prices, ...JSON.parse(creator.clip_prices || '{}') }; } catch {}
     if (amount < Number(prices[clipSeconds])) return fail(`คลิป ${clipSeconds} วินาทีต้องโดเนทอย่างน้อย ${prices[clipSeconds]} บาท`);
   }
-  if (!(slip instanceof File) || !TYPES.has(slip.type) || slip.size < 64 || slip.size > MAX_SLIP_BYTES) return fail('แนบสลิปเป็น JPG, PNG หรือ WebP ขนาดไม่เกิน 3 MB');
+  if (!(slip instanceof File) || !TYPES.has(slip.type) || slip.size < 64 || slip.size > MAX_SLIP_BYTES) return fail('แนบสลิปเป็น JPG, PNG หรือ WebP ขนาดไม่เกิน 1.3 MB');
   const bytes = new Uint8Array(await slip.arrayBuffer());
   const signature = Array.from(bytes.slice(0, 12)).map(x => x.toString(16).padStart(2, '0')).join('');
   const validSignature = (slip.type === 'image/jpeg' && signature.startsWith('ffd8ff')) ||
@@ -46,13 +47,10 @@ export async function onRequestPost({ request, env }) {
   if (duplicate) return fail('สลิปนี้ถูกส่งเข้าระบบแล้ว', 409);
   const id = randomId();
   const ext = slip.type === 'image/jpeg' ? 'jpg' : slip.type === 'image/png' ? 'png' : 'webp';
-  const key = `${creator.id}/${id}.${ext}`;
   try {
-    await env.SLIPS.put(key, bytes, { httpMetadata: { contentType: slip.type, cacheControl: 'private, no-store' }, customMetadata: { donationId: id } });
-    await env.DB.prepare('INSERT INTO donations (id, creator_id, donor_name, donor_anonymous, message, amount, slip_key, slip_hash, clip_url, clip_start_sec, clip_seconds, clip_audio_only, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, creator.id, name, anonymous, message, amount, key, slipHash, clipUrl || null, clipUrl ? clipStart : null, clipUrl ? clipSeconds : null, clipAudioOnly, 'pending').run();
+    await env.DB.prepare('INSERT INTO donations (id, creator_id, donor_name, donor_anonymous, message, amount, slip_blob, slip_content_type, slip_hash, clip_url, clip_start_sec, clip_seconds, clip_audio_only, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, creator.id, name, anonymous, message, amount, bytes, slip.type, slipHash, clipUrl || null, clipUrl ? clipStart : null, clipUrl ? clipSeconds : null, clipAudioOnly, 'pending').run();
   } catch {
-    await env.SLIPS.delete(key).catch(() => {});
     return fail('บันทึกรายการไม่สำเร็จ กรุณาลองใหม่', 503);
   }
   return json({ ok: true, donationId: id, status: 'pending', message: 'ส่งรายการแล้ว รอครีเอเตอร์ตรวจสอบยอดโอน' }, 201);
