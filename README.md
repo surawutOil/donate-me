@@ -1,25 +1,35 @@
 # GoodVibes Donate
 
-หน้าโดเนทภาษาไทยแบบ static สำหรับครีเอเตอร์ เปิด `index.html` ด้วยเว็บเบราว์เซอร์ได้เลย หรือเผยแพร่ผ่าน GitHub Pages ได้
+หน้าโดเนทภาษาไทยพร้อม Creator Studio, API สำหรับบัญชีครีเอเตอร์, รายการโดเนท, เป้าหมาย, ประวัติ CSV และ Overlay สำหรับ OBS ใช้ Cloudflare Pages Functions, D1 และ R2 เป็น backend
 
-## เผยแพร่บน GitHub Pages
+## สถานะ
 
-1. สร้าง repository บน GitHub แล้ว push โค้ดนี้ขึ้น branch `main`
-2. ใน repository เปิด **Settings → Pages** แล้วเลือก **GitHub Actions** เป็น Build and deployment source
-3. Workflow ใน `.github/workflows/pages.yml` จะเผยแพร่หน้าเว็บเมื่อมีการ push เข้า `main` และแสดง URL ในแท็บ **Actions**
+- GitHub Pages ใช้แสดงตัวอย่างหน้าเว็บเท่านั้น เพราะไม่รัน Pages Functions
+- ระบบบัญชีและ API ต้องเปิดใช้งานบน Cloudflare Pages พร้อม D1 binding ชื่อ `DB` และ R2 binding ชื่อ `SLIPS`
+- การตรวจยอดเงินจริงยังเป็นแบบ manual: สลิปเข้าแถวรอตรวจและครีเอเตอร์ต้องตรวจยอดในแอปธนาคารก่อนยืนยัน
+- ยังไม่เชื่อมผู้ให้บริการตรวจสลิป, API/OAuth ของ YouTube/Twitch/TikTok, หรือบัญชีและการอ่านแชตจริง
 
-GitHub Free ต้องใช้ repository สาธารณะสำหรับ Pages การเผยแพร่หน้าเว็บทำให้เนื้อหาเว็บไซต์เปิดให้คนทั่วไปดูได้
+## ตั้งค่า Cloudflare Pages
 
-## เริ่มใช้งาน
+1. เชื่อม repository `surawutOil/donate-me` กับ Cloudflare Pages โดยตั้ง build command ว่าง และ output directory เป็น `.`
+2. สร้าง D1 database ชื่อ `goodvibes-donate` และ R2 bucket ชื่อ `goodvibes-donate-slips`
+3. เพิ่ม bindings ใน Pages project: D1 variable `DB`, R2 variable `SLIPS` แล้ว deploy ใหม่
+4. ใช้ Wrangler เพื่อสร้าง schema: `npx wrangler d1 execute goodvibes-donate --remote --file=migrations/0001_core.sql`
+5. เปิด `/api/health` ตรวจว่าตอบ `{"ok":true,"ready":true}` แล้วสมัครครีเอเตอร์ที่ `/dashboard.html`
 
-1. กด **ตั้งค่าครีเอเตอร์** แล้วกรอกชื่อ, ชื่อผู้ใช้ และเบอร์โทรหรือเลขบัตรประชาชนที่ผูกกับพร้อมเพย์
-2. ผู้สนับสนุนเลือกยอด ใส่ชื่อ/ข้อความ สแกน QR โอนเงิน แล้วแนบภาพสลิป
-3. เปิดแท็บ **รายการโดเนท** เพื่อตรวจสลิปและกดยืนยันหรือปฏิเสธ
+Cloudflare Pages Functions อ่าน bindings จาก project settings ตามชื่อ `DB` และ `SLIPS` โดยตรง ดูคู่มือ [Pages Functions bindings](https://developers.cloudflare.com/pages/functions/bindings/)
 
-QR ใช้มาตรฐาน PromptPay EMVCo และใส่ยอดเงินใน QR ตามจำนวนที่เลือก การยืนยันรายการในเวอร์ชันนี้ทำโดยครีเอเตอร์หลังตรวจสอบยอดเงินจริงด้วยตนเอง
+## เส้นทางหลัก
 
-## ขอบเขตการใช้งาน
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `GET /api/creator/:slug`, `POST /api/donations`
+- `GET /api/donations`, `PATCH /api/admin/donations/:id`, `GET /api/admin/slip/:id`
+- `GET/PUT /api/admin/settings`, `GET /api/admin/summary`, `GET /api/admin/export`
+- `GET /api/overlay/:slug`, `GET /api/overlay/:slug/leaderboard`
 
-เวอร์ชันนี้เก็บโปรไฟล์, รายการ และภาพสลิปไว้ใน `localStorage` ของเบราว์เซอร์เครื่องเดียว เหมาะกับเดโมหรือการใช้งานส่วนตัวบนเครื่องเดียว ยังไม่มี backend, บัญชีผู้ดูแล, การซิงก์ข้อมูลข้ามอุปกรณ์, การแจ้งเตือนสตรีม หรือการตรวจชำระเงินอัตโนมัติ ดังนั้น GitHub Pages ใช้เผยแพร่ตัวอย่างหน้าเว็บได้ แต่ยังไม่ใช่ระบบโดเนทหลายผู้ใช้ที่ทำงานออนไลน์ครบวงจร QR code ต้องโหลดไลบรารี QRCode.js จาก CDN และแบบอักษรจาก Google Fonts
+รหัสผ่าน hash ด้วย PBKDF2; session cookie เป็น HttpOnly/Secure/SameSite=Strict; เก็บสลิปใน R2 แบบ private, กันสลิปซ้ำด้วย SHA-256, ตรวจชนิดไฟล์และจำกัดขนาด พร้อมจำกัดความถี่ตาม IP ที่ถูก hash
 
-ก่อนเปิดรับเงินจริงต่อสาธารณะ ควรต่อฐานข้อมูลและพื้นที่เก็บสลิปฝั่งเซิร์ฟเวอร์ พร้อม webhook จากผู้ให้บริการชำระเงินหรือระบบตรวจสอบรายการที่เชื่อถือได้ ห้ามยืนยันการโอนจากภาพสลิปเพียงอย่างเดียว
+## เปิดเว็บสถิติโดยตรง
+
+`index.html` คือหน้าโดเนท, `dashboard.html` คือ Creator Studio, `overlay.html?creator=<slug>` คือ overlay สำหรับ Browser Source ใน OBS
+
